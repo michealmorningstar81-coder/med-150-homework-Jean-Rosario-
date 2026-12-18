@@ -90,9 +90,9 @@
 
   <script>
     // Replace these values with your Supabase project details.
-    const SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL";
-    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
-    const BUCKET = "homework";
+    const SUPABASE_URL = "https://abkjcihbftsannsnoayn.supabase.co/rest/v1/";
+    const SUPABASE_ANON_KEY = "https://abkjcihbftsannsnoayn.supabase.co/rest/v1/";
+    const BUCKET = "Homework";
 
     const list = document.getElementById("assignmentList");
     const count = document.getElementById("assignmentCount");
@@ -102,8 +102,8 @@
 
     function configured() {
       return SUPABASE_URL.startsWith("https://") &&
-        !SUPABASE_URL.includes("YOUR_SUPABASE") &&
-        !SUPABASE_ANON_KEY.includes("YOUR_SUPABASE");
+        !SUPABASE_URL.includes("https://abkjcihbftsannsnoayn.supabase.co/rest/v1/") &&
+        !SUPABASE_ANON_KEY.includes("https://abkjcihbftsannsnoayn.supabase.co/rest/v1/");
     }
 
     function headers(extra = {}) {
