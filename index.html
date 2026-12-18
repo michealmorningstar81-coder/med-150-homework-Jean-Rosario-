@@ -90,8 +90,8 @@
 
   <script>
     // Replace these values with your Supabase project details.
-    const SUPABASE_URL = "https://abkjcihbftsannsnoayn.supabase.co/rest/v1/";
-    const SUPABASE_ANON_KEY = "https://abkjcihbftsannsnoayn.supabase.co/rest/v1/";
+    const SUPABASE_URL = "https://abkjcihbftsannsnoayn.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_OeFXJ-82M6YLlNDPspf0wQ_zSEALPEw";
     const BUCKET = "homework";
 
     const list = document.getElementById("assignmentList");
@@ -101,10 +101,9 @@
     const submitButton = document.getElementById("submitButton");
 
     function configured() {
-      return SUPABASE_URL.startsWith("https://") &&
-        !SUPABASE_URL.includes("https://abkjcihbftsannsnoayn.supabase.co/rest/v1/") &&
-        !SUPABASE_ANON_KEY.includes("https://abkjcihbftsannsnoayn.supabase.co/rest/v1/");
-    }
+  return SUPABASE_URL === "https://abkjcihbftsannsnoayn.supabase.co" &&
+    SUPABASE_ANON_KEY.startsWith("sb_publishable_");
+}
 
     function headers(extra = {}) {
       return {
