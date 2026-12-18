@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Jean Rosario's MED150 homework assignments and projects.">
+  <title>Jean Rosario. | MED150 Portfolio</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header" id="home">
+    <div class="container header-inner">
+      <a class="brand" href="#home" aria-label="Jean Rosario home">ROSARIO<span>.</span></a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="#home" aria-current="page">Home</a>
+        <a href="#upload">Upload work</a>
+        <a href="#assignments">Assignments</a>
+      </nav>
+      <span class="course-label">MED150</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="intro section-anchor" aria-labelledby="page-title">
+      <p class="eyebrow">Student portfolio · 2026</p>
+      <h1 id="page-title">Class work, <span>collected.</span></h1>
+      <p class="intro-copy">A home for my MED150 assignments, projects, and class work. Use the links above to browse the collection or add a new assignment.</p>
+    </section>
+
+    <section class="content-section section-anchor" id="upload" aria-labelledby="upload-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Add to the collection</p>
+          <h2 id="upload-title">Upload an assignment</h2>
+        </div>
+      </div>
+      <div class="panel">
+        <p class="panel-intro">Choose a file, give it a title, and select its category.</p>
+        <form id="uploadForm" class="upload-form">
+          <div class="form-grid">
+            <div class="field">
+              <label for="assignmentTitle">Assignment title</label>
+              <input id="assignmentTitle" name="title" type="text" placeholder="e.g. Week 01 — Introduction" required>
+            </div>
+            <div class="field">
+              <label for="category">Category</label>
+              <select id="category" name="category">
+                <option>Class assignment</option>
+                <option>Project</option>
+                <option>Research</option>
+                <option>Presentation</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div class="field field-full">
+              <label for="assignmentFile">Choose your file</label>
+              <input id="assignmentFile" name="file" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.zip" required>
+              <p class="field-note">PDF, Word, PowerPoint, JPG, PNG, or ZIP · Maximum 25 MB</p>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button class="button" id="submitButton" type="submit">Upload assignment <span aria-hidden="true">↗</span></button>
+            <p class="status" id="status" role="status" aria-live="polite"></p>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section class="content-section section-anchor" id="assignments" aria-labelledby="assignments-title">
+      <div class="section-heading assignments-heading">
+        <div>
+          <p class="eyebrow">The collection</p>
+          <h2 id="assignments-title">My assignments</h2>
+        </div>
+        <span class="count" id="assignmentCount">Loading...</span>
+      </div>
+      <section id="assignmentList" class="assignment-list" aria-live="polite">
+        <div class="empty-state">Loading assignments...</div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>© 2026 Jean Rosario</span>
+      <a href="#home">Back to top ↑</a>
+      <span>MED150 · Student portfolio</span>
+    </div>
+  </footer>
+
+  <script>
+    // Replace these values with your Supabase project details.
+    const SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL";
+    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+    const BUCKET = "homework";
+
+    const list = document.getElementById("assignmentList");
+    const count = document.getElementById("assignmentCount");
+    const form = document.getElementById("uploadForm");
+    const status = document.getElementById("status");
+    const submitButton = document.getElementById("submitButton");
+
+    function configured() {
+      return SUPABASE_URL.startsWith("https://") &&
+        !SUPABASE_URL.includes("YOUR_SUPABASE") &&
+        !SUPABASE_ANON_KEY.includes("YOUR_SUPABASE");
+    }
+
+    function headers(extra = {}) {
+      return {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        ...extra
+      };
+    }
+
+    function showEmpty(message) {
+      list.replaceChildren();
+      const empty = document.createElement("div");
+      empty.className = "empty-state";
+      empty.textContent = message;
+      list.append(empty);
+      count.textContent = "0 assignments";
+    }
+
+    function makeRow(item) {
+      const row = document.createElement("article");
+      row.className = "assignment";
+
+      const details = document.createElement("div");
+      details.className = "assignment-details";
+
+      const title = document.createElement("h3");
+      title.textContent = item.title;
+
+      const meta = document.createElement("p");
+      meta.className = "assignment-meta";
+      const date = item.created_at ? new Date(item.created_at).toLocaleDateString() : "";
+      meta.textContent = [item.category || "Assignment", item.file_name || "File", date]
+        .filter(Boolean).join(" · ");
+
+      details.append(title, meta);
+
+      const link = document.createElement("a");
+      link.className = "download-link";
+      link.href = item.file_url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "View / download ↗";
+
+      row.append(details, link);
+      return row;
+    }
+
+    async function loadAssignments() {
+      if (!configured()) {
+        showEmpty("The assignment gallery will appear here after online storage is connected. Follow SETUP.md to finish the setup.");
+        return;
+      }
+
+      try {
+        const response = await fetch(
+          `${SUPABASE_URL}/rest/v1/assignments?select=*&order=created_at.desc`,
+          { headers: headers() }
+        );
+        if (!response.ok) throw new Error("Could not load assignments.");
+
+        const items = await response.json();
+        list.replaceChildren();
+        count.textContent = `${items.length} ${items.length === 1 ? "assignment" : "assignments"}`;
+
+        if (!items.length) {
+          showEmpty("No assignments have been uploaded yet. Your work will appear here.");
+          return;
+        }
+
+        items.forEach(item => list.append(makeRow(item)));
+      } catch (error) {
+        showEmpty("The assignment gallery could not load. Check your online storage setup.");
+      }
+    }
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+
+      if (!configured()) {
+        status.textContent = "Online storage is not connected yet. Follow SETUP.md to connect it.";
+        return;
+      }
+
+      const file = document.getElementById("assignmentFile").files[0];
+      const title = document.getElementById("assignmentTitle").value.trim();
+      const category = document.getElementById("category").value;
+
+      if (!file || !title) return;
+      if (file.size > 25 * 1024 * 1024) {
+        status.textContent = "That file is over 25 MB. Please choose a smaller file.";
+        return;
+      }
+
+      submitButton.disabled = true;
+      status.textContent = "Uploading your assignment...";
+
+      try {
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const path = `${Date.now()}-${safeName}`;
+        const upload = await fetch(`${SUPABASE_URL}/storage/v1/object/${BUCKET}/${path}`, {
+          method: "POST",
+          headers: headers({
+            "Content-Type": file.type || "application/octet-stream",
+            "x-upsert": "false"
+          }),
+          body: file
+        });
+
+        if (!upload.ok) throw new Error("File upload failed. Check your storage policies.");
+
+        const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${path}`;
+        const record = await fetch(`${SUPABASE_URL}/rest/v1/assignments`, {
+          method: "POST",
+          headers: headers({
+            "Content-Type": "application/json",
+            "Prefer": "return=minimal"
+          }),
+          body: JSON.stringify({
+            title,
+            category,
+            file_name: file.name,
+            file_url: publicUrl
+          })
+        });
+
+        if (!record.ok) throw new Error("File uploaded, but assignment details could not be saved.");
+
+        form.reset();
+        status.textContent = "Assignment uploaded successfully.";
+        await loadAssignments();
+      } catch (error) {
+        status.textContent = error.message || "Upload failed. Please try again.";
+      } finally {
+        submitButton.disabled = false;
+      }
+    });
+
+    loadAssignments();
+  </script>
+</body>
+</html>
